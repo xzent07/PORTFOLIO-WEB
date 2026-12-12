@@ -35,6 +35,10 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .clk b{font-size:44px;line-height:1;font-weight:500;letter-spacing:-.01em}
 .clk span{display:flex;flex-direction:column;font-size:14px;line-height:16px;font-weight:500}
 .clk i{font-style:normal}
+#dots{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.stat,.focus div{background:var(--bg)}
+.xo i{display:inline-block;font-style:normal;max-width:0;opacity:0;overflow:hidden;vertical-align:bottom;transition:max-width .4s ease,opacity .4s ease;transition-delay:calc(var(--i)*45ms)}
+.hl:hover .xo i{max-width:.8em;opacity:1}
 @media(max-width:640px){.top{padding:0 20px}.hl{font-size:20px}.hl .wave{font-size:28px}.clk b{font-size:26px}.ico{display:none}}
 .bu{position:fixed;width:0;height:0;pointer-events:none;z-index:50}
 .bu i{position:absolute;left:0;top:0;height:3px;border-radius:3px;background:#52525b;transform-origin:0 50%;animation:bu .55s ease-out forwards}
@@ -101,8 +105,9 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 </style>
 </head>
 <body>
+<canvas id="dots"></canvas>
 <nav><a class="hm" href="#" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 20v-5h6v5"/></svg></a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#focus">Focus</a><a class="talk" href="#contact">Let's talk <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav>
-<div class="top"><div class="hl"><span class="wave">👋</span>Hello!</div><div class="tr"><div class="ico"><a href="mailto:sharmarahul0725@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a><a href="https://linkedin.com/in/rahulsharmacuj" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v5M8 8v.01M12 16v-5M12 13a2.5 2.5 0 0 1 5 0v3"/></svg></a></div><div class="clk"><b id="tm">05:46</b><span><i id="ap">pm</i><i id="dt">December 12</i></span></div></div></div>
+<div class="top"><div class="hl"><span class="wave">👋</span><span class="ht">Hello<span class="xo"><i style="--i:0">o</i><i style="--i:1">o</i><i style="--i:2">o</i><i style="--i:3">o</i><i style="--i:4">o</i><i style="--i:5">o</i><i style="--i:6">o</i></span>!</span></div><div class="tr"><div class="ico"><a href="mailto:sharmarahul0725@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a><a href="https://linkedin.com/in/rahulsharmacuj" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v5M8 8v.01M12 16v-5M12 13a2.5 2.5 0 0 1 5 0v3"/></svg></a></div><div class="clk"><b id="tm">05:46</b><span><i id="ap">pm</i><i id="dt">December 12</i></span></div></div></div>
 
 <header class="hero wrap">
 <div class="stage" id="stage"><div class="hello" id="hello"><h1 class="nm" aria-label="Rahul Sharma"><span>R</span><span>A</span><span>H</span><span>U</span><span>L</span></h1><p class="hi" id="hi" lang="hi">शर्मा</p></div><svg class="snake" id="snake" aria-hidden="true"></svg></div>
@@ -112,7 +117,7 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 
 
 <main class="wrap">
-<p class="intro">👋 Hey, I'm Rahul , a final-year cybersecurity student who <span class="m">learns through</span> <span id="rot">hands-on labs</span><span class="m">, breaks things to understand them and writes up what he finds.</span></p>
+<p class="intro">👋 Hey, I'm Rahul Sharma, a final-year cybersecurity student who <span class="m">learns through</span> <span id="rot">hands-on labs</span><span class="m">, breaks things to understand them and writes up what he finds.</span></p>
 
 <div class="term">
 <div class="d"><b></b><b></b><b></b></div>
@@ -206,6 +211,24 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.addEventListe
 var b=document.createElement('div');b.className='bu';b.style.left=e.clientX+'px';b.style.top=e.clientY+'px';
 for(var i=0;i<8;i++){var l=document.createElement('i');l.style.setProperty('--a',(i*45+Math.random()*16-8)+'deg');l.style.width=(i%2?12:20)+'px';b.appendChild(l)}
 document.body.appendChild(b);setTimeout(function(){b.remove()},650)});
+})();
+(function(){
+var c=document.getElementById('dots'),x=c.getContext('2d'),G=20,D=[],W,H,mx=-999,my=-999,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function hash(i){var s=Math.sin(i*127.1)*43758.5453;return s-Math.floor(s)}
+function size(){var dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0);D=[];
+var cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,k=0;
+for(var r=0;r<rows;r++)for(var q=0;q<cols;q++){var px=q*G+G/2,py=r*G+G/2,e=Math.abs(px-W/2)/(W/2);e=Math.max(0,(e-.45)/.55);D.push({x:px,y:py,ox:0,oy:0,s:0,a:.05+.3*e,f:hash(k++)<.1})}}
+function frame(){x.clearRect(0,0,W,H);var R=130;
+for(var i=0;i<D.length;i++){var d=D[i],dx=d.x-mx,dy=d.y-my,dist=Math.sqrt(dx*dx+dy*dy),t=dist<R?1-dist/R:0,tx=0,ty=0;
+if(t>0){var f=t*t*16/(dist||1);tx=dx*f;ty=dy*f}
+d.ox+=(tx-d.ox)*.12;d.oy+=(ty-d.oy)*.12;d.s+=(t-d.s)*.12;
+var rad=2.2+d.s*3.2,al=Math.min(1,d.a+d.s*.7);
+x.beginPath();x.arc(d.x+d.ox,d.y+d.oy,rad,0,6.2832);
+if(d.f||d.s>.55){x.fillStyle='rgba(37,99,235,'+(al*.9)+')';x.fill()}else{x.strokeStyle='rgba(37,99,235,'+al+')';x.lineWidth=1;x.stroke()}}
+if(!still)requestAnimationFrame(frame)}
+size();frame();
+addEventListener('resize',function(){size();if(still)frame()});
+if(!still){addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY});document.documentElement.addEventListener('mouseleave',function(){mx=my=-999})}
 })();
 </script>
 </body>
