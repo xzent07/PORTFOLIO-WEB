@@ -1,6 +1,6 @@
 # Rahul Sharma - Portfolio
 
-My personal portfolio site. One HTML file, no build step, no dependencies.
+My personal portfolio site. Plain HTML, CSS and JavaScript, no build step, no dependencies.
 
 I'm a final-year B.Tech CSE student specializing in cybersecurity at Central University of Jammu. The site covers my internships, projects and the things I'm learning.
 
@@ -21,6 +21,18 @@ The layout and feel are inspired by [itsvg.in](https://itsvg.in).
 ## Tech
 
 Plain HTML, CSS and JavaScript. The only external resource is the Inter font from Google Fonts.
+
+## Project structure
+
+```
+rahul-portfolio/
+├── index.html      page markup
+├── css/style.css   all styles
+├── js/main.js      animations, background dots, cursor, clock
+├── README.md
+├── LICENSE
+└── .gitignore
+```
 
 ## Run locally
 
@@ -50,16 +62,16 @@ It also works on Netlify or Vercel by dropping the folder in.
 
 ## Customize
 
-Everything lives in `index.html`.
+Content is in `index.html`, styles are in `css/style.css` and behaviour is in `js/main.js`.
 
 | What | Where |
 | --- | --- |
-| Name and Hindi/other-language spellings | `<h1 class="nm">`, `<p class="hi">` and the `L` array in the script |
-| Skills on the wavy path | the `s` array at the top of the script |
+| Name and Hindi/other-language spellings | `<h1 class="nm">`, `<p class="hi">` and the `L` array in `js/main.js` |
+| Skills on the wavy path | the `s` array at the top of `js/main.js` |
 | Projects | the `.proj` rows in the Projects section |
 | Internship cards | the `.cc` cards in the Experience section |
 | Email and LinkedIn | the top bar, the footer and the `mailto:` links |
-| Colours and fonts | the CSS variables in `:root` and the `.nm` and `.hi` rules |
+| Colours and fonts | the CSS variables in `:root` and the `.nm` and `.hi` rules in `css/style.css` |
 
 The project rows currently link to the contact section. Replace each `href="#contact"` with your GitHub or live project link.
 
@@ -70,4 +82,4 @@ The project rows currently link to the contact section. Replace each `href="#con
 
 ## License
 
-All rights reserved. Please don't copy the content. If you like the layout, build your own with your own details.
+All rights reserved. See `LICENSE`.
