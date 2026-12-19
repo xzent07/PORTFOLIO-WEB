@@ -2,7 +2,7 @@
 
 My personal portfolio site. Plain HTML, CSS and JavaScript, no build step, no dependencies.
 
-I'm a final-year B.Tech CSE student specializing in cybersecurity at Central University of Jammu. The site covers my internships, projects and the things I'm learning.
+I'm a 2nd-year B.Tech CSE student specializing in cybersecurity at Central University of Jammu. The site covers my internships, projects and the things I'm learning.
 
 The layout and feel are inspired by [itsvg.in](https://itsvg.in).
 
