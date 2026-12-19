@@ -1,303 +1,724 @@
-var s = [
-  "Wireshark",
-  "Burp Suite",
-  "Python",
-  "Java",
-  "Flask",
-  "JavaScript",
-  "HTML",
-  "CSS",
-  "MongoDB",
-  "Figma",
-  "Canva",
-  "OpenAI Whisper",
-  "Prompt Engineering",
-  "SQL Injection",
-  "Broken Access Control",
-  "Penetration Testing",
-  "Wix",
-  "Markdown",
-];
-(function () {
-  var st = document.getElementById("stage"),
-    sv = document.getElementById("snake"),
-    hl = document.getElementById("hello");
-  var unit = s.join("   •   ") + "   •   ",
-    still = matchMedia("(prefers-reduced-motion:reduce)").matches,
-    off = 0,
-    ul = 1,
-    tp;
-  function build() {
-    var W = innerWidth + 400,
-      N = 400,
-      A = Math.min(70, innerWidth / 10),
-      per = innerWidth < 700 ? 110 : 170,
-      d = "";
-    for (var i = 0; i <= N; i++) {
-      var x = -W / 2 + (W * i) / N,
-        y = A * Math.sin(x / per);
-      d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+(function(){
+  'use strict';
+
+  var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+  /* ---------- Toast ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastMsg = document.getElementById('toastMsg');
+  var toastTimer;
+  function toast(msg){
+    toastMsg.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+  function copyText(text, label){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(label || ('Copied ' + text)); }).catch(fallback);
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); toast(label || ('Copied ' + text)); }catch(e){ toast('Press Ctrl+C to copy'); }
+      ta.remove();
     }
-    sv.innerHTML =
-      '<defs><path id="sp" d="' +
-      d +
-      '"/></defs><text><textPath id="tp" href="#sp"></textPath></text>';
-    tp = document.getElementById("tp");
-    tp.textContent = unit;
-    ul = tp.getComputedTextLength() || 1;
-    var P = document.getElementById("sp").getTotalLength();
-    tp.textContent = new Array(Math.ceil((P + ul) / ul) + 2).join(unit);
   }
-  build();
-  addEventListener("resize", build);
-  if (!still)
-    (function f() {
-      off = (off + 0.7) % ul;
-      tp.setAttribute("startOffset", -off);
-      requestAnimationFrame(f);
-    })();
-  var cols = ["#2b7fff", "#ef4444", "#f59e0b", "#10b981", "#a855f7", "#ec4899"];
-  Array.prototype.forEach.call(hl.querySelectorAll(".nm span"), function (el, n) {
-    el.style.animationDelay = 300 + n * 70 + "ms";
-    el.addEventListener("mouseenter", function () {
-      el.style.color = cols[Math.floor(Math.random() * cols.length)];
-    });
-    el.addEventListener("mouseleave", function () {
-      el.style.color = "";
-    });
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('[data-copy]');
+    if(btn) copyText(btn.getAttribute('data-copy'), 'Email copied to clipboard');
   });
-  st.addEventListener("mousemove", function (e) {
-    var b = st.getBoundingClientRect(),
-      x = (e.clientX - b.left) / b.width - 0.5,
-      y = (e.clientY - b.top) / b.height - 0.5;
-    hl.style.transform = "rotateY(" + x * 30 + "deg) rotateX(" + -y * 30 + "deg)";
-  });
-  st.addEventListener("mouseleave", function () {
-    hl.style.transform = "";
-  });
-  var hi = document.getElementById("hi"),
-    L = [
-      ["ラフル・シャルマ", "ja"],
-      ["拉胡尔·沙尔马", "zh"],
-      ["راہول شرما", "ur"],
-      ["రాహుల్ శర్మ", "te"],
-      ["ராகுல் சர்மா", "ta"],
-      ["রাহুল শর্মা", "bn"],
-      ["라훌 샤르마", "ko"],
-      ["Рахул Шарма", "ru"],
-      ["راهول شارما", "ar"],
-      ["ਰਾਹੁਲ ਸ਼ਰਮਾ", "pa"],
-      ["Ραχούλ Σαρμά", "el"],
-      ["ราหุล ชาร์มา", "th"],
-    ],
-    li = 0,
-    lt;
-  L = [
-    ["शर्मा", "hi"],
-    ["シャルマ", "ja"],
-    ["沙尔马", "zh"],
-    ["شرما", "ur"],
-    ["శర్మ", "te"],
-    ["சர்மா", "ta"],
-    ["শর্মা", "bn"],
-    ["샤르마", "ko"],
-    ["Шарма", "ru"],
-    ["شارما", "ar"],
-    ["ਸ਼ਰਮਾ", "pa"],
-    ["Σαρμά", "el"],
-    ["ชาร์มา", "th"],
-  ];
-  function show(k) {
-    hi.textContent = k[0];
-    hi.lang = k[1];
-    hi.dir = k[1] == "ur" || k[1] == "ar" ? "rtl" : "ltr";
+
+  /* ---------- Theme Toggle ---------- */
+  var themeBtn = document.getElementById('themeBtn');
+  var themeIcon = document.getElementById('themeIcon');
+  var metaTheme = document.querySelector('meta[name="theme-color"]');
+  var cachedDotRgb = '37,99,235';
+  function setTheme(t, silent){
+    document.documentElement.setAttribute('data-theme', t);
+    cachedDotRgb = t === 'dark' ? '96,165,250' : '37,99,235';
+    try{ localStorage.setItem('rs_theme', t); }catch(e){}
+    if(metaTheme) metaTheme.content = t === 'dark' ? '#0a0a0c' : '#fbfbfa';
+    themeIcon.innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+      : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+    if(!silent) toast(t === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
   }
-  if (!still)
-    setInterval(function () {
-      hi.style.opacity = 0;
-      setTimeout(function () {
-        li = (li + 1) % L.length;
-        show(L[li]);
-        hi.style.opacity = 1;
-      }, 650);
-    }, 3200);
-})();
-var w = ["hands-on labs", "real incidents", "clear writing", "the fundamentals"],
-  i = 0,
-  r = document.getElementById("rot");
-setInterval(function () {
-  i = (i + 1) % w.length;
-  r.textContent = w[i];
-}, 2200);
-(function () {
-  var tm = document.getElementById("tm"),
-    ap = document.getElementById("ap"),
-    dt = document.getElementById("dt");
-  function tick() {
-    var d = new Date(),
-      h = d.getHours(),
-      m = d.getMinutes();
-    ap.textContent = h >= 12 ? "pm" : "am";
+  var savedTheme = null;
+  try{ savedTheme = localStorage.getItem('rs_theme'); }catch(e){}
+  setTheme(savedTheme === 'dark' ? 'dark' : 'light', true);
+  function toggleTheme(){
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+  }
+  themeBtn.addEventListener('click', toggleTheme);
+
+  /* ---------- Scroll Progress & Top Fade ---------- */
+  var progress = document.getElementById('progress');
+  var topFade = document.getElementById('topFade');
+  var clkEl = document.getElementById('clk');
+  var scrollCue = document.getElementById('scrollCue');
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - innerHeight;
+    var p = h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0;
+    progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    var sc = scrollY > 40;
+    topFade.classList.toggle('show', sc);
+    clkEl.classList.toggle('scrolled', sc);
+    if(scrollCue) scrollCue.style.opacity = scrollY > 60 ? '0' : '';
+  }
+  addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- Live Clock ---------- */
+  var hh = document.getElementById('hh'), mm = document.getElementById('mm'), ap = document.getElementById('ap'), dt = document.getElementById('dt');
+  function tick(){
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    ap.textContent = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
-    tm.textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
-    dt.textContent = d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+    hh.textContent = (h < 10 ? '0' : '') + h;
+    mm.textContent = (m < 10 ? '0' : '') + m;
+    dt.textContent = d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
   }
-  tick();
-  setInterval(tick, 1000);
-  if (!matchMedia("(prefers-reduced-motion:reduce)").matches)
-    document.addEventListener("pointerdown", function (e) {
-      var b = document.createElement("div");
-      b.className = "bu";
-      b.style.left = e.clientX + "px";
-      b.style.top = e.clientY + "px";
-      for (var i = 0; i < 8; i++) {
-        var l = document.createElement("i");
-        l.style.setProperty("--a", i * 45 + Math.random() * 16 - 8 + "deg");
-        l.style.width = (i % 2 ? 12 : 20) + "px";
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- Wavy Skills Snake & Hero 3D ---------- */
+  var skills = ["Wireshark","Burp Suite","Python","Java","Flask","JavaScript","HTML","CSS","MongoDB","Figma","Canva","OpenAI Whisper","Prompt Engineering","SQL Injection","Broken Access Control","Penetration Testing","Wix","Markdown"];
+  (function(){
+    var st = document.getElementById('stage');
+    var sv = document.getElementById('snake');
+    var hl = document.getElementById('hello');
+    var unit = skills.join('   •   ') + '   •   ';
+    var off = 0, ul = 1, tp;
+    function build(){
+      var W = innerWidth + 400, N = 320, A = Math.min(68, innerWidth / 11), per = innerWidth < 700 ? 115 : 175, d = '';
+      for(var i = 0; i <= N; i++){
+        var x = -W / 2 + W * i / N, y = A * Math.sin(x / per);
+        d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      }
+      sv.innerHTML = '<defs><path id="sp" d="' + d + '"/></defs><text><textPath id="tp" href="#sp"></textPath></text>';
+      tp = document.getElementById('tp');
+      tp.textContent = unit;
+      ul = tp.getComputedTextLength() || 1;
+      var P = document.getElementById('sp').getTotalLength();
+      tp.textContent = new Array(Math.ceil((P + ul) / ul) + 2).join(unit);
+    }
+    build();
+    var rsz; addEventListener('resize', function(){ clearTimeout(rsz); rsz = setTimeout(build, 120); });
+    if(!still)(function f(){ off = (off + 0.65) % ul; tp.setAttribute('startOffset', -off); requestAnimationFrame(f); })();
+
+    var cols = ['#2b7fff','#ef4444','#f59e0b','#10b981','#8b5cf6','#ec4899'];
+    hl.querySelectorAll('.nm .ch > span').forEach(function(el){
+      el.addEventListener('mouseenter', function(){
+        el.style.color = cols[Math.floor(Math.random() * cols.length)];
+        el.classList.add('pop');
+      });
+      el.addEventListener('mouseleave', function(){
+        el.style.color = '';
+        el.classList.remove('pop');
+      });
+    });
+    if(fine && !still){
+      st.addEventListener('mousemove', function(e){
+        var b = st.getBoundingClientRect();
+        var x = (e.clientX - b.left) / b.width - 0.5;
+        var y = (e.clientY - b.top) / b.height - 0.5;
+        hl.style.transform = 'rotateY(' + (x * 24).toFixed(2) + 'deg) rotateX(' + (-y * 22).toFixed(2) + 'deg)';
+      });
+      st.addEventListener('mouseleave', function(){ hl.style.transform = ''; });
+    }
+
+    var hi = document.getElementById('hi');
+    var L = [
+      ['शर्मा','hi'],['シャルマ','ja'],['沙尔马','zh'],['شرما','ur'],
+      ['శర్మ','te'],['சர்மா','ta'],['শর্মা','bn'],['샤르마','ko'],
+      ['Шарма','ru'],['شارما','ar'],['ਸ਼ਰਮਾ','pa'],['Σαρμά','el'],['ชาร์มา','th']
+    ];
+    var li = 0;
+    if(!still){
+      setInterval(function(){
+        hi.classList.add('swap');
+        setTimeout(function(){
+          li = (li + 1) % L.length;
+          hi.textContent = L[li][0];
+          hi.lang = L[li][1];
+          hi.dir = (L[li][1] === 'ur' || L[li][1] === 'ar') ? 'rtl' : 'ltr';
+          hi.classList.remove('swap');
+        }, 520);
+      }, 3100);
+    }
+  })();
+
+  /* ---------- Smooth Clip-Slide Rotating Word ---------- */
+  (function(){
+    var words = ['hands-on labs','real incidents','clear writing','the fundamentals'];
+    var idx = 0, el = document.getElementById('rot');
+    if(still) return;
+    setInterval(function(){
+      el.classList.add('out');
+      setTimeout(function(){
+        idx = (idx + 1) % words.length;
+        el.classList.remove('out');
+        el.classList.add('prep');
+        el.textContent = words[idx];
+        void el.offsetWidth;
+        el.classList.remove('prep');
+      }, 320);
+    }, 2600);
+  })();
+
+  /* ---------- Reveal on Scroll + Stat Counters ---------- */
+  var rvEls = document.querySelectorAll('.rv');
+  if(still || !('IntersectionObserver' in window)){
+    rvEls.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+    rvEls.forEach(function(el){ io.observe(el); });
+  }
+
+  var counted = false;
+  var statsSec = document.getElementById('stats');
+  function runCounters(){
+    if(counted || still) return;
+    counted = true;
+    statsSec.querySelectorAll('[data-count]').forEach(function(el){
+      var target = parseInt(el.getAttribute('data-count'), 10);
+      var start = performance.now(), dur = 950;
+      (function step(now){
+        var t = Math.min(1, (now - start) / dur);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(eased * target);
+        if(t < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+      })(start);
+    });
+  }
+  if('IntersectionObserver' in window && statsSec){
+    var sio = new IntersectionObserver(function(entries){
+      if(entries[0].isIntersecting){ runCounters(); sio.disconnect(); }
+    }, {threshold:0.35});
+    sio.observe(statsSec);
+  }
+
+  /* ---------- Floating Dock Scroll-Spy Pill ---------- */
+  var dock = document.getElementById('dock');
+  var navPill = document.getElementById('navPill');
+  var dockLinks = Array.prototype.slice.call(dock.querySelectorAll('a[data-sec]'));
+  function movePill(link){
+    if(!link) return;
+    var db = dock.getBoundingClientRect(), lb = link.getBoundingClientRect();
+    navPill.style.width = lb.width + 'px';
+    navPill.style.transform = 'translateX(' + (lb.left - db.left) + 'px)';
+    navPill.style.opacity = '1';
+    dockLinks.forEach(function(a){ a.classList.toggle('active', a === link); });
+  }
+  function updateSpy(){
+    var current = dockLinks[0];
+    var y = scrollY + innerHeight * 0.32;
+    dockLinks.forEach(function(a){
+      var id = a.getAttribute('data-sec');
+      var sec = document.getElementById(id);
+      if(sec && sec.offsetTop <= y) current = a;
+    });
+    movePill(current);
+  }
+  addEventListener('scroll', updateSpy, {passive:true});
+  addEventListener('resize', updateSpy);
+  setTimeout(updateSpy, 120);
+
+  /* ---------- Interactive Terminal ---------- */
+  var termBody = document.getElementById('termBody');
+  var todayStr = new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+  var cmdMap = {
+    help: [
+      {cls:'hi-txt', txt:'Available commands:'},
+      {cls:'o', txt:'  whoami               — who I am'},
+      {cls:'o', txt:'  cat education.txt    — university & degree'},
+      {cls:'o', txt:'  ls projects/         — featured work'},
+      {cls:'o', txt:'  cat skills.txt       — tools & focus'},
+      {cls:'o', txt:'  cat experience.txt   — internships & sims'},
+      {cls:'o', txt:'  cat contact.txt      — how to reach me'},
+      {cls:'o', txt:'  theme                — toggle dark / light mode'},
+      {cls:'o', txt:'  clear                — clear terminal'}
+    ],
+    whoami: [{cls:'ok', txt:'rahul sharma — 2nd-year cybersecurity student, builder & researcher'}],
+    'cat education.txt': [{cls:'o', txt:'B.Tech CSE (Cybersecurity), Central University of Jammu'}],
+    'ls internships/': [{cls:'o', txt:'extion-infotech   vaultofcodes   inamigos-foundation   forage-sims'}],
+    'cat experience.txt': [
+      {cls:'o', txt:'• Extion Infotech — Cybersecurity Intern (EVOLVE-4 · AICTE + APSCHE)'},
+      {cls:'o', txt:'• VaultOfCodes — AI & Prompt Engineering Intern'},
+      {cls:'o', txt:'• InAmigos Foundation — AI Web Development Intern'},
+      {cls:'o', txt:'• Deloitte & Walmart — Forage Job Simulations'}
+    ],
+    'ls projects/': [
+      {cls:'o', txt:'voice-lang-detector/   incident-report.pdf   bac-writeup.md'},
+      {cls:'o', txt:'wireshark-labs/        gentle-focus-planner  savings-bundle'}
+    ],
+    'cat skills.txt': [
+      {cls:'o', txt:'Security: Burp Suite, Wireshark, SQLi, Broken Access Control, Pentesting'},
+      {cls:'o', txt:'Dev & AI: Python, Java, Flask, JS, MongoDB, OpenAI Whisper, Prompt Eng'}
+    ],
+    'cat interests.txt': [{cls:'o', txt:'practical cybersecurity, AI, technology'}],
+    'cat contact.txt': [{cls:'ok', txt:'email: sharmarahul0725@gmail.com  |  github: @xzent07  |  linkedin: /in/rahulsharmacuj'}],
+    date: [{cls:'o', txt:new Date().toString()}],
+    ls: [{cls:'o', txt:'education.txt  experience.txt  interests.txt  skills.txt  projects/  internships/'}],
+    pwd: [{cls:'o', txt:'/home/rahul/portfolio'}],
+    'sudo hire rahul': [{cls:'ok', txt:'Permission granted. Email copied — let’s build something great.'}]
+  };
+
+  function appendLine(html, cls){
+    var div = document.createElement('div');
+    div.className = 'term-line' + (cls ? ' ' + cls : '');
+    div.innerHTML = html;
+    var row = termBody.querySelector('.term-input-row');
+    if(row) termBody.insertBefore(div, row);
+    else termBody.appendChild(div);
+    termBody.scrollTop = termBody.scrollHeight;
+  }
+  function esc(s){ return s.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function addPromptRow(){
+    var old = termBody.querySelector('.term-input-row');
+    if(old) old.remove();
+    var row = document.createElement('div');
+    row.className = 'term-input-row';
+    row.innerHTML = '<span class="prompt">$</span><input class="term-input" type="text" placeholder="type a command (try: help)" aria-label="Terminal command input" autocomplete="off" spellcheck="false">';
+    termBody.appendChild(row);
+    var inp = row.querySelector('input');
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        var v = inp.value.trim();
+        inp.value = '';
+        if(v) runCmd(v);
+      }
+    });
+  }
+  function runCmd(raw){
+    var key = raw.toLowerCase().replace(/\s+/g, ' ');
+    appendLine('<span class="c">$</span> <span class="hi-txt">' + esc(raw) + '</span>');
+    if(key === 'clear'){ termBody.innerHTML = ''; addPromptRow(); return; }
+    if(key === 'theme'){
+      toggleTheme();
+      appendLine('<span class="ok">switched theme → ' + document.documentElement.getAttribute('data-theme') + '</span>');
+      return;
+    }
+    if(key === 'sudo hire rahul') copyText('sharmarahul0725@gmail.com', 'Email copied — let’s talk!');
+    var res = cmdMap[key];
+    if(res){
+      res.forEach(function(item){ appendLine('<span class="' + item.cls + '">' + esc(item.txt) + '</span>'); });
+    } else {
+      appendLine('<span class="warn">zsh: command not found: ' + esc(raw) + '</span> <span class="p">— try "help"</span>');
+    }
+  }
+  function seedTerminal(){
+    termBody.innerHTML = '';
+    appendLine('<span class="p">Last login: ' + todayStr + ' on console</span>');
+    var introLines = [
+      ['whoami', 'rahul sharma'],
+      ['cat education.txt', 'B.Tech CSE (Cybersecurity), Central University of Jammu'],
+      ['ls internships/', 'extion-infotech   vaultofcodes   inamigos-foundation'],
+      ['cat interests.txt', 'practical cybersecurity, AI, technology']
+    ];
+    introLines.forEach(function(pair){
+      appendLine('<span class="c">$</span> <span class="hi-txt">' + pair[0] + '</span>');
+      appendLine('<span class="o">' + pair[1] + '</span>');
+    });
+    addPromptRow();
+  }
+  seedTerminal();
+  document.getElementById('termClear').addEventListener('click', function(){ termBody.innerHTML = ''; addPromptRow(); });
+  document.querySelectorAll('.t-chip').forEach(function(ch){
+    ch.addEventListener('click', function(){ runCmd(ch.getAttribute('data-cmd')); });
+  });
+
+  /* ---------- Project Filter & Spotlight ---------- */
+  var filters = document.querySelectorAll('.flt');
+  var projRows = document.querySelectorAll('.proj');
+  filters.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      filters.forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      btn.classList.add('active'); btn.setAttribute('aria-selected','true');
+      var f = btn.getAttribute('data-filter');
+      projRows.forEach(function(row){
+        var show = f === 'all' || row.getAttribute('data-cat') === f;
+        row.classList.toggle('hidden-item', !show);
+      });
+    });
+  });
+
+  function attachSpotlight(selector){
+    if(!fine) return;
+    document.querySelectorAll(selector).forEach(function(el){
+      el.addEventListener('pointermove', function(e){
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+    });
+  }
+  attachSpotlight('.proj');
+  attachSpotlight('.fcard');
+
+  /* ---------- Project Detail Modal ---------- */
+  var projectsData = {
+    whisper: {
+      icon:'🎙️', cat:'AI & Dev', role:'Team Lead (3)',
+      title:'Multilingual Voice Language Detector',
+      desc:'A web application powered by OpenAI Whisper that identifies the spoken language from uploaded or recorded audio across multiple languages, with a clean Flask backend and interactive frontend.',
+      points:[
+        'Led a 3-member student team through scoping, integration, and demo.',
+        'Integrated OpenAI Whisper inference inside a lightweight Flask API.',
+        'Built a responsive browser UI for fast audio testing and clear results.'
+      ],
+      tags:['OpenAI Whisper','Python','Flask','JavaScript','HTML/CSS']
+    },
+    incident: {
+      icon:'🛡️', cat:'Security Research', role:'Researcher & Author',
+      title:'Incident Research Report',
+      desc:'An in-depth breakdown of three major real-world security incidents — AIIMS Delhi, the Angel One AWS breach, and Jaguar Land Rover — prioritizing primary sources, technical detail, and legal context.',
+      points:[
+        'Mapped timelines, initial access vectors, and operational impact.',
+        'Separated verified forensic facts from speculative media reporting.',
+        'Documented regulatory, compliance, and defensive takeaways.'
+      ],
+      tags:['Incident Response','Forensics','Threat Research','Legal Context','Markdown']
+    },
+    bac: {
+      icon:'🔓', cat:'Security', role:'Cybersecurity Intern',
+      title:'Broken Access Control Writeup',
+      desc:'A structured vulnerability assessment writeup exploring Broken Access Control (OWASP Top 10) completed during my EVOLVE-4 internship at Extion Infotech.',
+      points:[
+        'Tested authorization boundaries responsibly in controlled lab targets.',
+        'Documented reproduction steps, risk severity, and remediation advice.',
+        'Part of the AICTE + APSCHE recognized Extion Infotech internship.'
+      ],
+      tags:['Burp Suite','OWASP','Access Control','Vulnerability Assessment','Reporting']
+    },
+    wireshark: {
+      icon:'🦈', cat:'Security', role:'Hands-on Labs',
+      title:'Wireshark Labs',
+      desc:'Focused packet-capture and traffic-analysis labs built to turn raw network captures into clear mental models of how DNS, TCP, and HTTP behave on the wire.',
+      points:[
+        'Filtered and dissected DNS queries, TCP handshakes, and HTTP payloads.',
+        'Practiced spotting unusual patterns and diagnosing connection flows.',
+        'Built repeatable display-filter workflows for faster triage.'
+      ],
+      tags:['Wireshark','DNS','TCP/IP','HTTP','Packet Analysis']
+    },
+    planner: {
+      icon:'🧠', cat:'Digital Product', role:'Creator',
+      title:'Gentle Focus Planner',
+      desc:'A calm, low-friction digital planner designed for GoodNotes and tablet workflows — created, packaged, and sold independently on Gumroad.',
+      points:[
+        'Designed clean, distraction-free daily and weekly focus layouts.',
+        'Shipped end-to-end from concept and layout design to storefront.',
+        'Built for practical use rather than cluttered productivity templates.'
+      ],
+      tags:['GoodNotes','Gumroad','UI Design','Figma','Digital Product']
+    },
+    savings: {
+      icon:'💰', cat:'Digital Product', role:'Creator',
+      title:'Savings Challenge Bundle',
+      desc:'A bundle of visual savings trackers designed in Canva and organically promoted on Pinterest to reach people building consistent money habits.',
+      points:[
+        'Designed printable and digital-ready milestone tracker templates.',
+        'Created cohesive visual pins for organic discovery on Pinterest.',
+        'Practiced iterative product packaging and audience feedback.'
+      ],
+      tags:['Canva','Pinterest','Template Design','Marketing']
+    }
+  };
+
+  var modalBg = document.getElementById('modalBg');
+  var mIcon = document.getElementById('mIcon'), mCat = document.getElementById('mCat'),
+      mRole = document.getElementById('mRole'), mTitle = document.getElementById('mTitle'),
+      mDesc = document.getElementById('mDesc'), mPoints = document.getElementById('mPoints'),
+      mTags = document.getElementById('mTags');
+  function openProject(id){
+    var p = projectsData[id];
+    if(!p) return;
+    mIcon.textContent = p.icon;
+    mCat.textContent = p.cat;
+    mRole.textContent = p.role;
+    mTitle.textContent = p.title;
+    mDesc.textContent = p.desc;
+    mPoints.innerHTML = p.points.map(function(pt){ return '<li>' + esc(pt) + '</li>'; }).join('');
+    mTags.innerHTML = p.tags.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('');
+    modalBg.classList.add('open');
+    modalBg.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeProject(){
+    modalBg.classList.remove('open');
+    modalBg.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+  }
+  projRows.forEach(function(row){
+    row.addEventListener('click', function(){ openProject(row.getAttribute('data-id')); });
+  });
+  document.getElementById('mClose').addEventListener('click', closeProject);
+  document.getElementById('mContact').addEventListener('click', closeProject);
+  document.getElementById('mCopy').addEventListener('click', function(){ copyText('sharmarahul0725@gmail.com', 'Email copied to clipboard'); });
+  modalBg.addEventListener('click', function(e){ if(e.target === modalBg) closeProject(); });
+
+  /* ---------- Experience Cards: 3D Tilt, Foil Sheen, Drag & Arrows ---------- */
+  var cardsEl = document.getElementById('cards');
+  var hintBar = document.getElementById('hintBar');
+  document.getElementById('expPrev').addEventListener('click', function(){ cardsEl.scrollBy({left:-360, behavior:'smooth'}); });
+  document.getElementById('expNext').addEventListener('click', function(){ cardsEl.scrollBy({left:360, behavior:'smooth'}); });
+  cardsEl.addEventListener('scroll', function(){
+    var max = cardsEl.scrollWidth - cardsEl.clientWidth;
+    var pct = max > 0 ? cardsEl.scrollLeft / max : 0;
+    hintBar.style.transform = 'translateX(' + (pct * 185).toFixed(1) + '%)';
+  }, {passive:true});
+
+  var isDown = false, startX = 0, scrollStart = 0;
+  cardsEl.addEventListener('pointerdown', function(e){
+    if(e.pointerType !== 'mouse') return;
+    isDown = true; startX = e.pageX; scrollStart = cardsEl.scrollLeft;
+    cardsEl.classList.add('dragging');
+  });
+  addEventListener('pointerup', function(){ isDown = false; cardsEl.classList.remove('dragging'); });
+  addEventListener('pointermove', function(e){
+    if(!isDown) return;
+    cardsEl.scrollLeft = scrollStart - (e.pageX - startX) * 1.2;
+  });
+
+  if(fine && !still){
+    cardsEl.querySelectorAll('.cc').forEach(function(card){
+      card.addEventListener('pointermove', function(e){
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width;
+        var y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
+        card.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+        card.style.transform = 'rotateY(' + ((x - 0.5) * 10).toFixed(2) + 'deg) rotateX(' + ((0.5 - y) * 10).toFixed(2) + 'deg) translateY(-3px)';
+      });
+      card.addEventListener('pointerleave', function(){ card.style.transform = ''; });
+    });
+  }
+
+  /* ---------- Magnetic Buttons ---------- */
+  if(fine && !still){
+    document.querySelectorAll('[data-mag]').forEach(function(el){
+      el.addEventListener('pointermove', function(e){
+        var r = el.getBoundingClientRect();
+        var dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+        var dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+        el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+      });
+      el.addEventListener('pointerleave', function(){ el.style.transform = ''; });
+    });
+  }
+
+  /* ---------- Command Palette (Ctrl+K / Cmd+K) ---------- */
+  var cmdBg = document.getElementById('cmdBg');
+  var cmdInput = document.getElementById('cmdInput');
+  var cmdList = document.getElementById('cmdList');
+  var cmdActions = [
+    {g:'Navigate', ic:'⌂', label:'Home', hint:'top', fn:function(){ location.hash = '#top'; }},
+    {g:'Navigate', ic:'◈', label:'Projects', hint:'#projects', fn:function(){ location.hash = '#projects'; }},
+    {g:'Navigate', ic:'◎', label:'Focus Areas', hint:'#focus', fn:function(){ location.hash = '#focus'; }},
+    {g:'Navigate', ic:'▤', label:'Experience', hint:'#experience', fn:function(){ location.hash = '#experience'; }},
+    {g:'Navigate', ic:'✉', label:'Contact', hint:'#contact', fn:function(){ location.hash = '#contact'; }},
+    {g:'Projects', ic:'🎙️', label:'Multilingual Voice Language Detector', hint:'view', fn:function(){ openProject('whisper'); }},
+    {g:'Projects', ic:'🛡️', label:'Incident Research Report', hint:'view', fn:function(){ openProject('incident'); }},
+    {g:'Projects', ic:'🔓', label:'Broken Access Control Writeup', hint:'view', fn:function(){ openProject('bac'); }},
+    {g:'Projects', ic:'🦈', label:'Wireshark Labs', hint:'view', fn:function(){ openProject('wireshark'); }},
+    {g:'Actions', ic:'⎘', label:'Copy email address', hint:'copy', fn:function(){ copyText('sharmarahul0725@gmail.com', 'Email copied to clipboard'); }},
+    {g:'Actions', ic:'◐', label:'Toggle dark / light mode', hint:'theme', fn:toggleTheme},
+    {g:'Actions', ic:'↗', label:'Open GitHub (@xzent07)', hint:'external', fn:function(){ window.open('https://github.com/xzent07','_blank','noopener'); }},
+    {g:'Actions', ic:'↗', label:'Open LinkedIn profile', hint:'external', fn:function(){ window.open('https://linkedin.com/in/rahulsharmacuj','_blank','noopener'); }}
+  ];
+  var cmdFiltered = [], cmdSel = 0;
+  function renderCmd(q){
+    q = (q || '').toLowerCase().trim();
+    cmdFiltered = cmdActions.filter(function(a){
+      return !q || a.label.toLowerCase().indexOf(q) > -1 || a.g.toLowerCase().indexOf(q) > -1;
+    });
+    cmdSel = 0;
+    if(!cmdFiltered.length){ cmdList.innerHTML = '<div class="cmd-empty">No matching commands</div>'; return; }
+    var html = '', lastG = '';
+    cmdFiltered.forEach(function(a, i){
+      if(a.g !== lastG){ html += '<div class="cmd-group">' + a.g + '</div>'; lastG = a.g; }
+      html += '<button class="cmd-item' + (i === 0 ? ' sel' : '') + '" type="button" data-ci="' + i + '">'
+            + '<span class="l"><span class="ic-s">' + a.ic + '</span><span>' + esc(a.label) + '</span></span>'
+            + '<span class="hint-k">' + a.hint + '</span></button>';
+    });
+    cmdList.innerHTML = html;
+    cmdList.querySelectorAll('.cmd-item').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var idx = parseInt(btn.getAttribute('data-ci'), 10);
+        closeCmd();
+        cmdFiltered[idx].fn();
+      });
+    });
+  }
+  function openCmd(){
+    cmdBg.classList.add('open');
+    cmdBg.setAttribute('aria-hidden','false');
+    cmdInput.value = '';
+    renderCmd('');
+    setTimeout(function(){ cmdInput.focus(); }, 20);
+  }
+  function closeCmd(){
+    cmdBg.classList.remove('open');
+    cmdBg.setAttribute('aria-hidden','true');
+  }
+  document.getElementById('openCmd').addEventListener('click', openCmd);
+  document.getElementById('dockCmd').addEventListener('click', openCmd);
+  cmdBg.addEventListener('click', function(e){ if(e.target === cmdBg) closeCmd(); });
+  cmdInput.addEventListener('input', function(){ renderCmd(cmdInput.value); });
+  cmdInput.addEventListener('keydown', function(e){
+    var items = cmdList.querySelectorAll('.cmd-item');
+    if(!items.length) return;
+    if(e.key === 'ArrowDown'){
+      e.preventDefault();
+      items[cmdSel].classList.remove('sel');
+      cmdSel = (cmdSel + 1) % items.length;
+      items[cmdSel].classList.add('sel');
+      items[cmdSel].scrollIntoView({block:'nearest'});
+    } else if(e.key === 'ArrowUp'){
+      e.preventDefault();
+      items[cmdSel].classList.remove('sel');
+      cmdSel = (cmdSel - 1 + items.length) % items.length;
+      items[cmdSel].classList.add('sel');
+      items[cmdSel].scrollIntoView({block:'nearest'});
+    } else if(e.key === 'Enter'){
+      e.preventDefault();
+      var fn = cmdFiltered[cmdSel] && cmdFiltered[cmdSel].fn;
+      closeCmd();
+      if(fn) fn();
+    }
+  });
+  addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+      e.preventDefault();
+      cmdBg.classList.contains('open') ? closeCmd() : openCmd();
+    } else if(e.key === 'Escape'){
+      if(cmdBg.classList.contains('open')) closeCmd();
+      else if(modalBg.classList.contains('open')) closeProject();
+    }
+  });
+
+  /* ---------- Interactive Dot-Grid Canvas ---------- */
+  (function(){
+    var c = document.getElementById('dots'), x = c.getContext('2d');
+    var G = 22, D = [], W, H, mx = -999, my = -999;
+    function hash(i){ var s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); }
+    function size(){
+      var dpr = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr;
+      c.style.width = W + 'px'; c.style.height = H + 'px';
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      D = [];
+      var cols = Math.ceil(W / G) + 1, rows = Math.ceil(H / G) + 1, k = 0;
+      for(var r = 0; r < rows; r++){
+        for(var q = 0; q < cols; q++){
+          var px = q * G + G / 2, py = r * G + G / 2;
+          var e = Math.abs(px - W / 2) / (W / 2);
+          e = Math.max(0, (e - 0.42) / 0.58);
+          D.push({x:px, y:py, ox:0, oy:0, s:0, a:0.045 + 0.24 * e, f:hash(k++) < 0.09});
+        }
+      }
+    }
+    function frame(){
+      x.clearRect(0, 0, W, H);
+      var R = 135;
+      var rgb = cachedDotRgb;
+      for(var i = 0; i < D.length; i++){
+        var d = D[i], dx = d.x - mx, dy = d.y - my, dist = Math.sqrt(dx * dx + dy * dy);
+        var t = dist < R ? 1 - dist / R : 0, tx = 0, ty = 0;
+        if(t > 0){ var f = t * t * 15 / (dist || 1); tx = dx * f; ty = dy * f; }
+        d.ox += (tx - d.ox) * 0.12;
+        d.oy += (ty - d.oy) * 0.12;
+        d.s += (t - d.s) * 0.12;
+        var rad = 1.9 + d.s * 3, al = Math.min(1, d.a + d.s * 0.65);
+        x.beginPath();
+        x.arc(d.x + d.ox, d.y + d.oy, rad, 0, 6.2832);
+        if(d.f || d.s > 0.52){ x.fillStyle = 'rgba(' + rgb + ',' + (al * 0.85) + ')'; x.fill(); }
+        else { x.strokeStyle = 'rgba(' + rgb + ',' + al + ')'; x.lineWidth = 1; x.stroke(); }
+      }
+      if(!still) requestAnimationFrame(frame);
+    }
+    size(); frame();
+    addEventListener('resize', function(){ size(); if(still) frame(); });
+    if(!still){
+      addEventListener('pointermove', function(e){ mx = e.clientX; my = e.clientY; }, {passive:true});
+      document.documentElement.addEventListener('mouseleave', function(){ mx = my = -999; });
+    }
+  })();
+
+  /* ---------- Click Burst Lines ---------- */
+  if(!still){
+    document.addEventListener('pointerdown', function(e){
+      if(e.target.closest && e.target.closest('input,textarea,.term-body')) return;
+      var b = document.createElement('div');
+      b.className = 'bu'; b.style.left = e.clientX + 'px'; b.style.top = e.clientY + 'px';
+      for(var i = 0; i < 8; i++){
+        var l = document.createElement('i');
+        l.style.setProperty('--a', (i * 45 + Math.random() * 14 - 7) + 'deg');
+        l.style.width = (i % 2 ? 10 : 18) + 'px';
         b.appendChild(l);
       }
       document.body.appendChild(b);
-      setTimeout(function () {
-        b.remove();
-      }, 650);
+      setTimeout(function(){ b.remove(); }, 600);
     });
-})();
-(function () {
-  var c = document.getElementById("dots"),
-    x = c.getContext("2d"),
-    G = 20,
-    D = [],
-    W,
-    H,
-    mx = -999,
-    my = -999,
-    still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  function hash(i) {
-    var s = Math.sin(i * 127.1) * 43758.5453;
-    return s - Math.floor(s);
   }
-  function size() {
-    var dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth;
-    H = innerHeight;
-    c.width = W * dpr;
-    c.height = H * dpr;
-    c.style.width = W + "px";
-    c.style.height = H + "px";
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    D = [];
-    var cols = Math.ceil(W / G) + 1,
-      rows = Math.ceil(H / G) + 1,
-      k = 0;
-    for (var r = 0; r < rows; r++)
-      for (var q = 0; q < cols; q++) {
-        var px = q * G + G / 2,
-          py = r * G + G / 2,
-          e = Math.abs(px - W / 2) / (W / 2);
-        e = Math.max(0, (e - 0.45) / 0.55);
-        D.push({ x: px, y: py, ox: 0, oy: 0, s: 0, a: 0.05 + 0.3 * e, f: hash(k++) < 0.1 });
-      }
-  }
-  function frame() {
-    x.clearRect(0, 0, W, H);
-    var R = 130;
-    for (var i = 0; i < D.length; i++) {
-      var d = D[i],
-        dx = d.x - mx,
-        dy = d.y - my,
-        dist = Math.sqrt(dx * dx + dy * dy),
-        t = dist < R ? 1 - dist / R : 0,
-        tx = 0,
-        ty = 0;
-      if (t > 0) {
-        var f = (t * t * 16) / (dist || 1);
-        tx = dx * f;
-        ty = dy * f;
-      }
-      d.ox += (tx - d.ox) * 0.12;
-      d.oy += (ty - d.oy) * 0.12;
-      d.s += (t - d.s) * 0.12;
-      var rad = 2.2 + d.s * 3.2,
-        al = Math.min(1, d.a + d.s * 0.7);
-      x.beginPath();
-      x.arc(d.x + d.ox, d.y + d.oy, rad, 0, 6.2832);
-      if (d.f || d.s > 0.55) {
-        x.fillStyle = "rgba(37,99,235," + al * 0.9 + ")";
-        x.fill();
+
+  /* ---------- Custom Dual-Ring Cursor ---------- */
+  (function(){
+    if(!fine) return;
+    var a = document.getElementById('cur'), b = document.getElementById('cur2');
+    var px = 0, py = 0, bx = 0, by = 0, on = false, k = still ? 1 : 0.18;
+    document.documentElement.classList.add('nocur');
+    addEventListener('pointermove', function(e){
+      px = e.clientX; py = e.clientY;
+      if(!on){ on = true; bx = px; by = py; a.style.opacity = 1; b.style.opacity = 1; }
+      var t = e.target;
+      var curNode = t.closest && t.closest('[data-cur]');
+      var label = curNode ? curNode.getAttribute('data-cur') : '';
+      var interactive = t.closest && t.closest('a,button,.nm .ch > span,.hl,.t-chip');
+      var typing = t.closest && t.closest('input,textarea');
+      if(typing){
+        b.classList.remove('h','labeled'); b.textContent = ''; a.classList.add('hide');
+      } else if(label){
+        a.classList.add('hide');
+        b.classList.remove('h');
+        b.classList.add('labeled');
+        b.textContent = label;
       } else {
-        x.strokeStyle = "rgba(37,99,235," + al + ")";
-        x.lineWidth = 1;
-        x.stroke();
+        a.classList.remove('hide');
+        b.classList.remove('labeled');
+        b.textContent = '';
+        b.classList.toggle('h', !!interactive);
       }
-    }
-    if (!still) requestAnimationFrame(frame);
-  }
-  size();
-  frame();
-  addEventListener("resize", function () {
-    size();
-    if (still) frame();
-  });
-  if (!still) {
-    addEventListener("pointermove", function (e) {
-      mx = e.clientX;
-      my = e.clientY;
-    });
-    document.documentElement.addEventListener("mouseleave", function () {
-      mx = my = -999;
-    });
-  }
-})();
-(function () {
-  if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
-  var a = document.getElementById("cur"),
-    b = document.getElementById("cur2"),
-    px = 0,
-    py = 0,
-    bx = 0,
-    by = 0,
-    on = false,
-    k = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 0.18;
-  document.documentElement.classList.add("nocur");
-  addEventListener("pointermove", function (e) {
-    px = e.clientX;
-    py = e.clientY;
-    if (!on) {
-      on = true;
-      bx = px;
-      by = py;
-      a.style.opacity = 1;
-      b.style.opacity = 1;
-    }
-    var t = e.target;
-    b.classList.toggle("h", !!(t.closest && t.closest("a,button,.proj,.nm span,.hl")));
-  });
-  addEventListener("pointerdown", function () {
-    b.classList.add("d");
-  });
-  addEventListener("pointerup", function () {
-    b.classList.remove("d");
-  });
-  document.documentElement.addEventListener("mouseleave", function () {
-    on = false;
-    a.style.opacity = 0;
-    b.style.opacity = 0;
-  });
-  (function f() {
-    bx += (px - bx) * k;
-    by += (py - by) * k;
-    a.style.transform = "translate(" + px + "px," + py + "px)";
-    b.style.transform = "translate(" + bx + "px," + by + "px)";
-    requestAnimationFrame(f);
+    }, {passive:true});
+    addEventListener('pointerdown', function(){ b.classList.add('d'); });
+    addEventListener('pointerup', function(){ b.classList.remove('d'); });
+    document.documentElement.addEventListener('mouseleave', function(){ on = false; a.style.opacity = 0; b.style.opacity = 0; });
+    (function f(){
+      bx += (px - bx) * k; by += (py - by) * k;
+      a.style.transform = 'translate(' + px + 'px,' + py + 'px)';
+      b.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
+      requestAnimationFrame(f);
+    })();
   })();
-})();
-(function () {
-  function f(id, t) {
-    var u = t + " <b>|</b> ",
-      h = "";
-    for (var i = 0; i < 6; i++) h += u;
-    document.getElementById(id).innerHTML = h + h;
-  }
-  f("s1", "Thanks for visiting my portfolio!");
-  f("s2", "Code &amp; Crafted with 💛 by Rahul Sharma");
+
+  /* ---------- Opposing Bottom Marquees ---------- */
+  (function(){
+    function fill(id, txt){
+      var u = txt + ' <b>/</b> ', h = '';
+      for(var i = 0; i < 6; i++) h += u;
+      document.getElementById(id).innerHTML = h + h;
+    }
+    fill('s1', 'Thanks for visiting my portfolio');
+    fill('s2', 'Crafted with curiosity by Rahul Sharma');
+  })();
 })();
