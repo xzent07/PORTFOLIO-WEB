@@ -8,19 +8,23 @@ The layout and feel are inspired by [itsvg.in](https://itsvg.in).
 
 ## What's in it
 
-- Large name hero with a 3D tilt that follows the mouse
-- Letters change colour on hover and blink once on load
-- Surname in Hindi that slowly fades through other languages (Japanese, Chinese, Urdu, Telugu, Tamil and more)
+- Large name hero with staggered mask reveal, 3D mouse-tilt, and letter hover pop
+- Surname in Hindi that smoothly fades and blurs through other languages (Japanese, Chinese, Urdu, Telugu, Tamil and more)
 - Skills scrolling along a wavy path behind the name
-- Line burst from the cursor on every click
-- Live clock and date in the top bar
-- Floating dock navigation at the bottom
-- Terminal card, project list, stats and swipeable internship cards
-- Responsive, with reduced-motion support
+- Interactive dot-grid canvas, click line-bursts, and custom dual-ring cursor with contextual labels (`VIEW`, `COPY`, `DRAG`, `OPEN`)
+- Live clock/date, scroll progress hairline, and persistent light/dark theme toggle
+- Frosted floating dock navigation with sliding scroll-spy active pill
+- Command palette (`Ctrl+K` / `⌘K`) for instant navigation, project preview, copy email, and theme switching
+- Interactive terminal card where visitors can run commands (`help`, `whoami`, `ls projects/`, `cat skills.txt`, `theme`, `sudo hire rahul`)
+- Filterable project list (`All`, `Security`, `AI & Dev`, `Products`) with hover spotlight and spring-animated detail modal
+- Animated stat counters and Focus Area cards with cursor-tracking spotlight glow
+- Swipeable / draggable internship cards with 3D tilt, metallic sheen, and arrow controls
+- One-click copy email with toast feedback and opposing pause-on-hover marquee strips
+- Responsive, zero-build setup with full `prefers-reduced-motion` support
 
 ## Tech
 
-Plain HTML, CSS and JavaScript. The only external resource is the Inter font from Google Fonts.
+Plain HTML, CSS and JavaScript — no build step, no framework. Google Fonts used: `Inter`, `Instrument Serif` (italic accent), and `JetBrains Mono`.
 
 ## Project structure
 
