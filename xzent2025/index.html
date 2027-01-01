@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>xzent2025 — Private Archive · Rahul Sharma</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbfbfa" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="gallery.css" />
+  </head>
+  <body>
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <div class="cur" id="cur" aria-hidden="true"></div>
+    <div class="cur2" id="cur2" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span class="ck">✓</span><span id="toastMsg">Ready</span>
+    </div>
+
+    <!-- Top Bar -->
+    <header class="g-top">
+      <a class="g-back pill" href="../index.html" data-cur="BACK" data-mag>
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        <span>Back to Portfolio</span>
+      </a>
+
+      <div class="g-top-r">
+        <span class="g-lock">
+          <span class="g-lock-dot" aria-hidden="true"></span>
+          <span>Unlocked · Private Archive</span>
+        </span>
+        <button
+          class="top-btn"
+          id="soundBtn"
+          type="button"
+          aria-label="Toggle ambient sound"
+          aria-pressed="false"
+          data-cur="SOUND"
+          data-mag
+        >
+          <svg id="soundIcon" viewBox="0 0 24 24">
+            <path d="M11 5 6 9H2v6h4l5 4z" />
+            <path d="m22 9-6 6M16 9l6 6" />
+          </svg>
+        </button>
+        <button
+          class="top-btn"
+          id="themeBtn"
+          type="button"
+          aria-label="Toggle dark mode"
+          data-mag
+        >
+          <svg id="themeIcon" viewBox="0 0 24 24">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="g-wrap">
+      <!-- Archive Hero -->
+      <section class="g-hero">
+        <div class="g-kicker">SSH ROUTE // /XZENT2025</div>
+        <h1 class="g-title">Private <em>Archive</em></h1>
+        <p class="g-sub">
+          A hidden corner for snapshots, late-night builds, and moments outside the main timeline.
+          Click any frame to launch the slideshow.
+        </p>
+        <div class="g-hero-actions">
+          <button class="pill p" id="startShow" type="button" data-cur="PLAY" data-mag>
+            <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+            <span>Start Slideshow</span>
+          </button>
+          <button class="pill" id="shuffleBtn" type="button" data-cur="MIX" data-mag>
+            <svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:15px;height:15px">
+              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+              <line x1="4" y1="4" x2="9" y2="9"/>
+            </svg>
+            <span>Shuffle</span>
+          </button>
+          <button class="pill" id="sortBtn" type="button" data-cur="SORT" data-mag>
+            <span id="sortLabel">Newest first</span>
+          </button>
+          <span class="g-count" id="photoCount">93 frames</span>
+        </div>
+      </section>
+
+      <!-- Live Moving Film Reel -->
+      <section class="reel-wrap" id="motionReel" aria-label="Moving highlights reel">
+        <div class="reel-row l"><div class="reel-track" id="reelTop"></div></div>
+        <div class="reel-row r"><div class="reel-track" id="reelBot"></div></div>
+      </section>
+
+      <!-- Bento Photo Grid -->
+      <section class="g-grid" id="galleryGrid" aria-label="Photo gallery"></section>
+      <div class="g-more-wrap" id="gMoreWrap" hidden>
+        <button class="pill" id="loadMoreBtn" type="button">Load more frames</button>
+      </div>
+    </main>
+
+    <!-- Fullscreen Lightbox Slideshow -->
+    <div class="lb" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Photo slideshow">
+      <div class="lb-progress"><i id="lbBar"></i></div>
+
+      <div class="lb-top">
+        <div class="lb-counter" id="lbCounter">01 / 06</div>
+        <div class="lb-controls">
+          <button class="lb-btn" id="lbPlay" type="button" aria-label="Play or pause slideshow">
+            <svg id="lbPlayIcon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+            <span id="lbPlayLabel">Autoplay</span>
+          </button>
+          <button class="lb-btn icon-only" id="lbClose" type="button" aria-label="Close slideshow">
+            <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="lb-stage" id="lbStage">
+        <button class="lb-nav prev" id="lbPrev" type="button" aria-label="Previous photo">
+          <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+
+        <figure class="lb-figure">
+          <img id="lbImg" src="" alt="" />
+          <video id="lbVid" controls playsinline hidden></video>
+        </figure>
+
+        <button class="lb-nav next" id="lbNext" type="button" aria-label="Next photo">
+          <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </div>
+
+      <!-- EXIF / Polaroid Metadata Strip -->
+      <div class="lb-meta">
+        <div class="lb-meta-main">
+          <h2 id="lbTitle">Title</h2>
+          <p id="lbCaption"></p>
+        </div>
+        <div class="lb-exif">
+          <span id="lbDate"></span>
+          <span id="lbLoc"></span>
+          <span class="lb-tag" id="lbTag"></span>
+        </div>
+      </div>
+
+      <!-- Filmstrip Thumbnails -->
+      <div class="lb-strip" id="lbStrip" aria-label="Slide thumbnails"></div>
+    </div>
+
+    <script src="photos-data.js"></script>
+    <script src="gallery.js"></script>
+  </body>
+</html>

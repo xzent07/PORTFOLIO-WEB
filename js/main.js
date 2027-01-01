@@ -333,6 +333,7 @@
       appendLine('<span class="ok">switched theme → ' + document.documentElement.getAttribute('data-theme') + '</span>');
       return;
     }
+    var GALLERY_UNLOCK_URL = 'https://wztaykvxytgkxmdcfpjy.supabase.co/functions/v1/unlock-gallery';
     if(key === 'resume'){
       openModal(resumeData);
       appendLine('<span class="ok">opened resume summary</span>');
@@ -352,6 +353,22 @@
     var res = cmdMap[key];
     if(res){
       res.forEach(function(item){ appendLine('<span class="' + item.cls + '">' + esc(item.txt) + '</span>'); });
+    } else if(GALLERY_UNLOCK_URL){
+      fetch(GALLERY_UNLOCK_URL, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({command:raw})
+      }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
+        if(data && data.ok && data.urls){
+          try{ sessionStorage.setItem('xzent2025_urls', JSON.stringify(data.urls)); }catch(e){}
+          appendLine('<span class="ok">clearance granted — redirecting to /xzent2025</span>');
+          setTimeout(function(){ location.href = 'xzent2025/index.html'; }, 600);
+        } else {
+          appendLine('<span class="warn">zsh: command not found: ' + esc(raw) + '</span> <span class="p">— try "help"</span>');
+        }
+      }).catch(function(){
+        appendLine('<span class="warn">zsh: command not found: ' + esc(raw) + '</span> <span class="p">— try "help"</span>');
+      });
     } else {
       appendLine('<span class="warn">zsh: command not found: ' + esc(raw) + '</span> <span class="p">— try "help"</span>');
     }
@@ -770,10 +787,10 @@
     }
   });
 
-  /* ---------- Interactive Dot-Grid Canvas ---------- */
+  /* ---------- Interactive Dot-Grid Canvas (Optimized) ---------- */
   (function(){
     var c = document.getElementById('dots'), x = c.getContext('2d');
-    var G = 22, D = [], W, H, mx = -999, my = -999;
+    var G = 28, D = [], W, H, mx = -999, my = -999, raf = 0, active = false;
     function hash(i){ var s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); }
     function size(){
       var dpr = Math.min(devicePixelRatio || 1, 2);
@@ -793,29 +810,36 @@
       }
     }
     function frame(){
+      raf = 0;
       x.clearRect(0, 0, W, H);
-      var R = 135;
-      var rgb = cachedDotRgb;
+      var R = 135, R2 = R * R, rgb = cachedDotRgb, moving = false;
       for(var i = 0; i < D.length; i++){
-        var d = D[i], dx = d.x - mx, dy = d.y - my, dist = Math.sqrt(dx * dx + dy * dy);
-        var t = dist < R ? 1 - dist / R : 0, tx = 0, ty = 0;
-        if(t > 0){ var f = t * t * 15 / (dist || 1); tx = dx * f; ty = dy * f; }
+        var d = D[i], dx = d.x - mx, dy = d.y - my, d2 = dx * dx + dy * dy;
+        var t = 0, tx = 0, ty = 0;
+        if(d2 < R2){
+          var dist = Math.sqrt(d2);
+          t = 1 - dist / R;
+          var f = t * t * 15 / (dist || 1);
+          tx = dx * f; ty = dy * f;
+        }
         d.ox += (tx - d.ox) * 0.12;
         d.oy += (ty - d.oy) * 0.12;
         d.s += (t - d.s) * 0.12;
+        if(Math.abs(tx - d.ox) > 0.05 || Math.abs(ty - d.oy) > 0.05 || Math.abs(t - d.s) > 0.005) moving = true;
         var rad = 1.9 + d.s * 3, al = Math.min(1, d.a + d.s * 0.65);
         x.beginPath();
         x.arc(d.x + d.ox, d.y + d.oy, rad, 0, 6.2832);
         if(d.f || d.s > 0.52){ x.fillStyle = 'rgba(' + rgb + ',' + (al * 0.85) + ')'; x.fill(); }
         else { x.strokeStyle = 'rgba(' + rgb + ',' + al + ')'; x.lineWidth = 1; x.stroke(); }
       }
-      if(!still) requestAnimationFrame(frame);
+      if(!still && (active || moving)) raf = requestAnimationFrame(frame);
     }
+    function wake(){ if(!still && !raf) raf = requestAnimationFrame(frame); }
     size(); frame();
-    addEventListener('resize', function(){ size(); if(still) frame(); });
+    addEventListener('resize', function(){ size(); frame(); });
     if(!still){
-      addEventListener('pointermove', function(e){ mx = e.clientX; my = e.clientY; }, {passive:true});
-      document.documentElement.addEventListener('mouseleave', function(){ mx = my = -999; });
+      addEventListener('pointermove', function(e){ mx = e.clientX; my = e.clientY; active = true; wake(); }, {passive:true});
+      document.documentElement.addEventListener('mouseleave', function(){ mx = my = -999; active = false; wake(); });
     }
   })();
 
@@ -836,43 +860,34 @@
     });
   }
 
-  /* ---------- Custom Dual-Ring Cursor ---------- */
+  /* ---------- Liquid Glass Droplet Trail (GPU Wake-on-Move) ---------- */
   (function(){
-    if(!fine) return;
-    var a = document.getElementById('cur'), b = document.getElementById('cur2');
-    var px = 0, py = 0, bx = 0, by = 0, on = false, k = still ? 1 : 0.18;
-    document.documentElement.classList.add('nocur');
+    if(!fine || still) return;
+    var orb = document.getElementById('cur');
+    if(!orb) return;
+    var tx = -100, ty = -100, cx = -100, cy = -100, raf = 0, on = false, pressed = false;
+    function tick(){
+      raf = 0;
+      var dx = tx - cx, dy = ty - cy;
+      cx += dx * 0.22;
+      cy += dy * 0.22;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var stretch = Math.min(1.55, 1 + dist * 0.018);
+      var squash = Math.max(0.72, 1 / Math.sqrt(stretch));
+      if(pressed){ stretch *= 0.84; squash *= 0.84; }
+      var ang = dist > 0.6 ? Math.atan2(dy, dx) * 57.2958 : 0;
+      orb.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0) rotate(' + ang.toFixed(1) + 'deg) scale(' + stretch.toFixed(3) + ',' + squash.toFixed(3) + ')';
+      if(on && (dist > 0.25 || pressed)) raf = requestAnimationFrame(tick);
+    }
+    function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
     addEventListener('pointermove', function(e){
-      px = e.clientX; py = e.clientY;
-      if(!on){ on = true; bx = px; by = py; a.style.opacity = 1; b.style.opacity = 1; }
-      var t = e.target;
-      var curNode = t.closest && t.closest('[data-cur]');
-      var label = curNode ? curNode.getAttribute('data-cur') : '';
-      var interactive = t.closest && t.closest('a,button,.nm .ch > span,.hl,.t-chip');
-      var typing = t.closest && t.closest('input,textarea');
-      if(typing){
-        b.classList.remove('h','labeled'); b.textContent = ''; a.classList.add('hide'); b.classList.add('hide');
-      } else if(label){
-        a.classList.add('hide');
-        b.classList.remove('h','hide');
-        b.classList.add('labeled');
-        b.textContent = label;
-      } else {
-        a.classList.remove('hide');
-        b.classList.remove('labeled','hide');
-        b.textContent = '';
-        b.classList.toggle('h', !!interactive);
-      }
+      tx = e.clientX + 6; ty = e.clientY + 10;
+      if(!on){ on = true; cx = tx; cy = ty; orb.style.opacity = '1'; }
+      wake();
     }, {passive:true});
-    addEventListener('pointerdown', function(){ b.classList.add('d'); });
-    addEventListener('pointerup', function(){ b.classList.remove('d'); });
-    document.documentElement.addEventListener('mouseleave', function(){ on = false; a.style.opacity = 0; b.style.opacity = 0; });
-    (function f(){
-      bx += (px - bx) * k; by += (py - by) * k;
-      a.style.transform = 'translate(' + px + 'px,' + py + 'px)';
-      b.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
-      requestAnimationFrame(f);
-    })();
+    addEventListener('pointerdown', function(){ pressed = true; wake(); }, {passive:true});
+    addEventListener('pointerup', function(){ pressed = false; wake(); }, {passive:true});
+    document.documentElement.addEventListener('mouseleave', function(){ on = false; orb.style.opacity = '0'; });
   })();
 
   /* ---------- Opposing Bottom Marquees ---------- */
