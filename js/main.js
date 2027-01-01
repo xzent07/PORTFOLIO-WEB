@@ -860,36 +860,6 @@
     });
   }
 
-  /* ---------- Liquid Glass Droplet Trail (GPU Wake-on-Move) ---------- */
-  (function(){
-    if(!fine || still) return;
-    var orb = document.getElementById('cur');
-    if(!orb) return;
-    var tx = -100, ty = -100, cx = -100, cy = -100, raf = 0, on = false, pressed = false;
-    function tick(){
-      raf = 0;
-      var dx = tx - cx, dy = ty - cy;
-      cx += dx * 0.22;
-      cy += dy * 0.22;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      var stretch = Math.min(1.55, 1 + dist * 0.018);
-      var squash = Math.max(0.72, 1 / Math.sqrt(stretch));
-      if(pressed){ stretch *= 0.84; squash *= 0.84; }
-      var ang = dist > 0.6 ? Math.atan2(dy, dx) * 57.2958 : 0;
-      orb.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0) rotate(' + ang.toFixed(1) + 'deg) scale(' + stretch.toFixed(3) + ',' + squash.toFixed(3) + ')';
-      if(on && (dist > 0.25 || pressed)) raf = requestAnimationFrame(tick);
-    }
-    function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
-    addEventListener('pointermove', function(e){
-      tx = e.clientX + 6; ty = e.clientY + 10;
-      if(!on){ on = true; cx = tx; cy = ty; orb.style.opacity = '1'; }
-      wake();
-    }, {passive:true});
-    addEventListener('pointerdown', function(){ pressed = true; wake(); }, {passive:true});
-    addEventListener('pointerup', function(){ pressed = false; wake(); }, {passive:true});
-    document.documentElement.addEventListener('mouseleave', function(){ on = false; orb.style.opacity = '0'; });
-  })();
-
   /* ---------- Opposing Bottom Marquees ---------- */
   (function(){
     function fill(id, txt){

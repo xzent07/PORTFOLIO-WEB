@@ -99,21 +99,12 @@ html[data-theme="dark"] .grain{opacity:.045}
 }
 .top-fade.show{opacity:.92}
 
-/* 3D Blue Glass Cursor + GPU Liquid Droplet Trail */
+/* 3D Blue Glass Cursor (Native Hardware-Composited, 0ms Lag) */
 html,body,a,button,[role="button"]{
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='face' x1='10%25' y1='0%25' x2='90%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23eff6ff' stop-opacity='0.88'/%3E%3Cstop offset='50%25' stop-color='%2393c5fd' stop-opacity='0.58'/%3E%3Cstop offset='100%25' stop-color='%233b82f6' stop-opacity='0.48'/%3E%3C/linearGradient%3E%3ClinearGradient id='bevel' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2360a5fa'/%3E%3Cstop offset='55%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3Cfilter id='ds' x='-20%25' y='-20%25' width='150%25' height='150%25'%3E%3CfeDropShadow dx='0' dy='2' stdDeviation='1.5' flood-color='%230f172a' flood-opacity='0.38'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23ds)'%3E%3Cpath d='M8.5 3.6 C9.3 3.2 10.2 3.3 10.9 3.8 L26.2 15.6 C27.2 16.4 26.8 18.0 25.5 18.3 L17.6 19.8 L14.1 26.9 C13.5 28.0 11.9 27.9 11.5 26.7 L6.3 5.8 C6.0 4.8 7.6 4.0 8.5 3.6 Z' fill='url(%23bevel)'/%3E%3Cpath d='M7.2 4.6 C7.1 3.7 8.1 3.1 8.9 3.6 L24.6 15.1 C25.5 15.8 25.1 17.2 24.0 17.4 L16.2 18.9 L12.8 25.7 C12.3 26.7 10.9 26.5 10.6 25.5 Z' fill='url(%23face)' stroke='%23ffffff' stroke-opacity='0.85' stroke-width='1.15' stroke-linejoin='round'/%3E%3Cpath d='M8.6 5.2 L22.2 15.2' stroke='%23ffffff' stroke-opacity='0.9' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") 6 3, auto;
 }
 input,textarea{cursor:text!important}
-.cur{
-  position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;
-  border-radius:9999px;pointer-events:none;z-index:1200;opacity:0;
-  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.58),rgba(96,165,250,.22) 52%,rgba(29,78,216,.14) 100%);
-  border:1px solid rgba(147,197,253,.48);
-  box-shadow:inset 0 1px 4px rgba(255,255,255,.55);
-  will-change:transform,opacity;
-  transition:opacity .18s ease;
-}
-.cur2{display:none!important}
+.cur,.cur2{display:none!important}
 
 /* Click burst lines */
 .bu{position:fixed;width:0;height:0;pointer-events:none;z-index:90}
