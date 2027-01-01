@@ -59,6 +59,7 @@
   var progress = document.getElementById('progress');
   var topFade = document.getElementById('topFade');
   var clkEl = document.getElementById('clk');
+  var hlEl = document.querySelector('.hl');
   var scrollCue = document.getElementById('scrollCue');
   function onScroll(){
     var h = document.documentElement.scrollHeight - innerHeight;
@@ -67,6 +68,7 @@
     var sc = scrollY > 40;
     topFade.classList.toggle('show', sc);
     clkEl.classList.toggle('scrolled', sc);
+    if(hlEl) hlEl.classList.toggle('scrolled', sc);
     if(scrollCue) scrollCue.style.opacity = scrollY > 60 ? '0' : '';
   }
   addEventListener('scroll', onScroll, {passive:true});
@@ -85,7 +87,7 @@
   tick(); setInterval(tick, 1000);
 
   /* ---------- Wavy Skills Snake & Hero 3D ---------- */
-  var skills = ["Wireshark","Burp Suite","Python","Java","Flask","JavaScript","HTML","CSS","MongoDB","Figma","Canva","OpenAI Whisper","Prompt Engineering","SQL Injection","Broken Access Control","Penetration Testing","Wix","Markdown"];
+  var skills = ["Networking","Linux","Kali Linux","TCP/IP","DNS","Wireshark","Nmap","Burp Suite","OWASP Top 10","Web Security","Penetration Testing","Vulnerability Assessment","Incident Response","SIEM","Python","Bash","SQL Injection","Broken Access Control","Flask","JavaScript","HTML","CSS","MongoDB","Git"];
   (function(){
     var st = document.getElementById('stage');
     var sv = document.getElementById('snake');
@@ -95,7 +97,7 @@
     function build(){
       var W = innerWidth + 400, N = 320, A = Math.min(68, innerWidth / 11), per = innerWidth < 700 ? 115 : 175, d = '';
       for(var i = 0; i <= N; i++){
-        var x = -W / 2 + W * i / N, y = A * Math.sin(x / per);
+        var x = W * i / N, y = 90 + A * Math.sin(x / per);
         d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
       }
       sv.innerHTML = '<defs><path id="sp" d="' + d + '"/></defs><text><textPath id="tp" href="#sp"></textPath></text>';
@@ -235,14 +237,17 @@
   /* ---------- Interactive Terminal ---------- */
   var termBody = document.getElementById('termBody');
   var todayStr = new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+  var cmdHistory = [], histIdx = -1;
   var cmdMap = {
     help: [
       {cls:'hi-txt', txt:'Available commands:'},
       {cls:'o', txt:'  whoami               — who I am'},
       {cls:'o', txt:'  cat education.txt    — university & degree'},
       {cls:'o', txt:'  ls projects/         — featured work'},
+      {cls:'o', txt:'  open <project>       — preview project (e.g. open bac)'},
       {cls:'o', txt:'  cat skills.txt       — tools & focus'},
       {cls:'o', txt:'  cat experience.txt   — internships & sims'},
+      {cls:'o', txt:'  resume               — open quick resume summary'},
       {cls:'o', txt:'  cat contact.txt      — how to reach me'},
       {cls:'o', txt:'  theme                — toggle dark / light mode'},
       {cls:'o', txt:'  clear                — clear terminal'}
@@ -257,8 +262,8 @@
       {cls:'o', txt:'• Deloitte & Walmart — Forage Job Simulations'}
     ],
     'ls projects/': [
-      {cls:'o', txt:'voice-lang-detector/   incident-report.pdf   bac-writeup.md'},
-      {cls:'o', txt:'wireshark-labs/        gentle-focus-planner  savings-bundle'}
+      {cls:'o', txt:'whisper   incident   bac   wireshark   planner   savings'},
+      {cls:'p', txt:'tip: run "open <name>" to inspect details'}
     ],
     'cat skills.txt': [
       {cls:'o', txt:'Security: Burp Suite, Wireshark, SQLi, Broken Access Control, Pentesting'},
@@ -271,6 +276,7 @@
     pwd: [{cls:'o', txt:'/home/rahul/portfolio'}],
     'sudo hire rahul': [{cls:'ok', txt:'Permission granted. Email copied — let’s build something great.'}]
   };
+  var autoCmds = Object.keys(cmdMap).concat(['clear', 'theme', 'resume', 'open whisper', 'open incident', 'open bac', 'open wireshark', 'open planner', 'open savings']);
 
   function appendLine(html, cls){
     var div = document.createElement('div');
@@ -287,14 +293,34 @@
     if(old) old.remove();
     var row = document.createElement('div');
     row.className = 'term-input-row';
-    row.innerHTML = '<span class="prompt">$</span><input class="term-input" type="text" placeholder="type a command (try: help)" aria-label="Terminal command input" autocomplete="off" spellcheck="false">';
+    row.innerHTML = '<span class="prompt">$</span><input class="term-input" type="text" placeholder="type a command (try: help, Tab to complete)" aria-label="Terminal command input" autocomplete="off" spellcheck="false">';
     termBody.appendChild(row);
     var inp = row.querySelector('input');
     inp.addEventListener('keydown', function(e){
       if(e.key === 'Enter'){
         var v = inp.value.trim();
         inp.value = '';
-        if(v) runCmd(v);
+        if(v){
+          cmdHistory.unshift(v);
+          histIdx = -1;
+          runCmd(v);
+        }
+      } else if(e.key === 'ArrowUp'){
+        if(!cmdHistory.length) return;
+        e.preventDefault();
+        histIdx = Math.min(cmdHistory.length - 1, histIdx + 1);
+        inp.value = cmdHistory[histIdx];
+      } else if(e.key === 'ArrowDown'){
+        if(histIdx <= 0){ histIdx = -1; inp.value = ''; return; }
+        e.preventDefault();
+        histIdx--;
+        inp.value = cmdHistory[histIdx];
+      } else if(e.key === 'Tab'){
+        e.preventDefault();
+        var q = inp.value.toLowerCase().trim();
+        if(!q) return;
+        var match = autoCmds.find(function(c){ return c.indexOf(q) === 0; });
+        if(match) inp.value = match;
       }
     });
   }
@@ -305,6 +331,21 @@
     if(key === 'theme'){
       toggleTheme();
       appendLine('<span class="ok">switched theme → ' + document.documentElement.getAttribute('data-theme') + '</span>');
+      return;
+    }
+    if(key === 'resume'){
+      openModal(resumeData);
+      appendLine('<span class="ok">opened resume summary</span>');
+      return;
+    }
+    if(key.indexOf('open ') === 0){
+      var pid = key.slice(5).trim();
+      if(projectsData[pid]){
+        openProject(pid);
+        appendLine('<span class="ok">opened project: ' + esc(projectsData[pid].title) + '</span>');
+      } else {
+        appendLine('<span class="warn">project not found: ' + esc(pid) + '</span> <span class="p">— try "ls projects/"</span>');
+      }
       return;
     }
     if(key === 'sudo hire rahul') copyText('sharmarahul0725@gmail.com', 'Email copied — let’s talk!');
@@ -331,6 +372,10 @@
     addPromptRow();
   }
   seedTerminal();
+  termBody.addEventListener('click', function(){
+    var inp = termBody.querySelector('.term-input');
+    if(inp) inp.focus();
+  });
   document.getElementById('termClear').addEventListener('click', function(){ termBody.innerHTML = ''; addPromptRow(); });
   document.querySelectorAll('.t-chip').forEach(function(ch){
     ch.addEventListener('click', function(){ runCmd(ch.getAttribute('data-cmd')); });
@@ -344,9 +389,15 @@
       filters.forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
       btn.classList.add('active'); btn.setAttribute('aria-selected','true');
       var f = btn.getAttribute('data-filter');
+      var n = 1;
       projRows.forEach(function(row){
         var show = f === 'all' || row.getAttribute('data-cat') === f;
         row.classList.toggle('hidden-item', !show);
+        if(show){
+          var idxEl = row.querySelector('.proj-idx');
+          if(idxEl) idxEl.textContent = (n < 10 ? '0' : '') + n;
+          n++;
+        }
       });
     });
   });
@@ -364,7 +415,7 @@
   attachSpotlight('.proj');
   attachSpotlight('.fcard');
 
-  /* ---------- Project Detail Modal ---------- */
+  /* ---------- Project, Experience & Resume Modal ---------- */
   var projectsData = {
     whisper: {
       icon:'🎙️', cat:'AI & Dev', role:'Team Lead (3)',
@@ -375,7 +426,9 @@
         'Integrated OpenAI Whisper inference inside a lightweight Flask API.',
         'Built a responsive browser UI for fast audio testing and clear results.'
       ],
-      tags:['OpenAI Whisper','Python','Flask','JavaScript','HTML/CSS']
+      tags:['OpenAI Whisper','Python','Flask','JavaScript','HTML/CSS'],
+      link:'https://github.com/xzent07',
+      linkLabel:'View on GitHub'
     },
     incident: {
       icon:'🛡️', cat:'Security Research', role:'Researcher & Author',
@@ -386,6 +439,8 @@
         'Separated verified forensic facts from speculative media reporting.',
         'Documented regulatory, compliance, and defensive takeaways.'
       ],
+      snippetTitle:'Research Scope',
+      snippet:'Targets: AIIMS Delhi · Angel One (AWS) · Jaguar Land Rover\nFocus:   Initial Access -> Lateral Movement -> Regulatory Impact',
       tags:['Incident Response','Forensics','Threat Research','Legal Context','Markdown']
     },
     bac: {
@@ -397,6 +452,8 @@
         'Documented reproduction steps, risk severity, and remediation advice.',
         'Part of the AICTE + APSCHE recognized Extion Infotech internship.'
       ],
+      snippetTitle:'Lab Check Pattern',
+      snippet:'GET /api/v1/account/102 HTTP/1.1\nAuthorization: Bearer <user_101_token>\n-> Expect 403 Forbidden (Fail-closed server-side ownership check)',
       tags:['Burp Suite','OWASP','Access Control','Vulnerability Assessment','Reporting']
     },
     wireshark: {
@@ -408,6 +465,8 @@
         'Practiced spotting unusual patterns and diagnosing connection flows.',
         'Built repeatable display-filter workflows for faster triage.'
       ],
+      snippetTitle:'Sample Display Filters',
+      snippet:'dns.flags.response == 0 || (tcp.flags.syn == 1 && tcp.flags.ack == 0)\nhttp.request.method == "POST" && tcp.port == 80',
       tags:['Wireshark','DNS','TCP/IP','HTTP','Packet Analysis']
     },
     planner: {
@@ -434,13 +493,83 @@
     }
   };
 
+  var experienceData = {
+    extion: {
+      icon:'🛡️', cat:'Experience · 01', role:'Active · EVOLVE-4',
+      title:'Extion Infotech — Cybersecurity Intern',
+      desc:'AICTE + APSCHE recognized cybersecurity internship focused on practical web application security, vulnerability assessment, and structured security reporting.',
+      points:[
+        'Assessed OWASP Top 10 flaws including Broken Access Control in controlled lab environments.',
+        'Documented reproducible findings, severity context, and remediation steps.',
+        'Practiced Burp Suite request interception and authorization boundary testing.'
+      ],
+      tags:['Burp Suite','OWASP Top 10','Vulnerability Assessment','Reporting'],
+      link:'https://linkedin.com/in/rahulsharmacuj',
+      linkLabel:'LinkedIn Profile'
+    },
+    vaultofcodes: {
+      icon:'⚡', cat:'Experience · 02', role:'Virtual Internship',
+      title:'VaultOfCodes — AI & Prompt Engineering',
+      desc:'Virtual internship focused on structured prompt engineering, reproducible AI workflows, and evaluating LLM outputs for practical tasks.',
+      points:[
+        'Built structured, constraint-driven prompt templates for reliable outputs.',
+        'Explored practical AI tooling pipelines and iterative prompt testing.',
+        'Applied prompt engineering concepts alongside University of Illinois AI coursework.'
+      ],
+      tags:['Prompt Engineering','AI Workflows','LLMs','Evaluation']
+    },
+    inamigos: {
+      icon:'🌐', cat:'Experience · 03', role:'Virtual Internship',
+      title:'InAmigos Foundation — AI Web Development',
+      desc:'Virtual internship combining front-end web development with AI-assisted prototyping and responsive UI experimentation.',
+      points:[
+        'Built and iterated on responsive web interfaces using HTML, CSS, and JavaScript.',
+        'Experimented with AI-integrated web features and clean component layouts.',
+        'Focused on fast loading, zero-bloat UI structure.'
+      ],
+      tags:['HTML/CSS','JavaScript','Web UI','AI Integration']
+    },
+    forage: {
+      icon:'📊', cat:'Experience · 04', role:'Job Simulations',
+      title:'Deloitte & Walmart — Forage Simulations',
+      desc:'Completed practical industry job simulations modeled on real-world security and software engineering workflows.',
+      points:[
+        'Worked through realistic cyber & technology triage scenarios.',
+        'Practiced structured analysis and stakeholder-ready technical communication.',
+        'Strengthened fundamentals across incident thinking and enterprise workflows.'
+      ],
+      tags:['Forage','Security Analysis','Enterprise Tech','Triage']
+    }
+  };
+
+  var resumeData = {
+    icon:'📄', cat:'Resume Summary', role:'B.Tech CSE · 2nd Year',
+    title:'Rahul Sharma — Quick CV',
+    desc:'2nd-year B.Tech CSE (Cybersecurity) student at Central University of Jammu. Focused on web application security, network traffic analysis, incident research, and applied AI.',
+    points:[
+      'Internships: Extion Infotech (Cybersecurity, AICTE+APSCHE), VaultOfCodes (AI/Prompting), InAmigos Foundation (AI Web Dev).',
+      'Projects: Multilingual Voice Language Detector (Whisper/Flask, team lead of 3), Incident Research Report (AIIMS, Angel One, JLR), BAC Writeup, Wireshark Labs.',
+      'Achievements & Certs: 2nd Place at GDG Jammu Fintech Scramble Hackathon · University of Illinois AI Certification.'
+    ],
+    snippetTitle:'Education & Contact',
+    snippet:'Central University of Jammu — B.Tech CSE (Cybersecurity)\nEmail: sharmarahul0725@gmail.com  |  GitHub: @xzent07',
+    tags:['Burp Suite','Wireshark','Python','Flask','JavaScript','Kali Linux','OWASP Top 10','OpenAI Whisper'],
+    link:'https://linkedin.com/in/rahulsharmacuj',
+    linkLabel:'View LinkedIn'
+  };
+
   var modalBg = document.getElementById('modalBg');
   var mIcon = document.getElementById('mIcon'), mCat = document.getElementById('mCat'),
       mRole = document.getElementById('mRole'), mTitle = document.getElementById('mTitle'),
       mDesc = document.getElementById('mDesc'), mPoints = document.getElementById('mPoints'),
-      mTags = document.getElementById('mTags');
-  function openProject(id){
-    var p = projectsData[id];
+      mTags = document.getElementById('mTags'),
+      mSnippetWrap = document.getElementById('mSnippetWrap'),
+      mSnippetTitle = document.getElementById('mSnippetTitle'),
+      mSnippet = document.getElementById('mSnippet'),
+      mExt = document.getElementById('mExt'),
+      mExtLabel = document.getElementById('mExtLabel');
+
+  function openModal(p){
     if(!p) return;
     mIcon.textContent = p.icon;
     mCat.textContent = p.cat;
@@ -449,10 +578,25 @@
     mDesc.textContent = p.desc;
     mPoints.innerHTML = p.points.map(function(pt){ return '<li>' + esc(pt) + '</li>'; }).join('');
     mTags.innerHTML = p.tags.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('');
+    if(p.snippet){
+      mSnippetTitle.textContent = p.snippetTitle || 'Technical Sample';
+      mSnippet.textContent = p.snippet;
+      mSnippetWrap.hidden = false;
+    } else {
+      mSnippetWrap.hidden = true;
+    }
+    if(p.link){
+      mExt.href = p.link;
+      mExtLabel.textContent = p.linkLabel || 'Open link';
+      mExt.hidden = false;
+    } else {
+      mExt.hidden = true;
+    }
     modalBg.classList.add('open');
     modalBg.setAttribute('aria-hidden','false');
     document.body.style.overflow = 'hidden';
   }
+  function openProject(id){ openModal(projectsData[id]); }
   function closeProject(){
     modalBg.classList.remove('open');
     modalBg.setAttribute('aria-hidden','true');
@@ -461,12 +605,14 @@
   projRows.forEach(function(row){
     row.addEventListener('click', function(){ openProject(row.getAttribute('data-id')); });
   });
+  var openResumeBtn = document.getElementById('openResume');
+  if(openResumeBtn) openResumeBtn.addEventListener('click', function(){ openModal(resumeData); });
   document.getElementById('mClose').addEventListener('click', closeProject);
   document.getElementById('mContact').addEventListener('click', closeProject);
   document.getElementById('mCopy').addEventListener('click', function(){ copyText('sharmarahul0725@gmail.com', 'Email copied to clipboard'); });
   modalBg.addEventListener('click', function(e){ if(e.target === modalBg) closeProject(); });
 
-  /* ---------- Experience Cards: 3D Tilt, Foil Sheen, Drag & Arrows ---------- */
+  /* ---------- Experience Cards: 3D Tilt, Foil Sheen, Drag, Click & Arrows ---------- */
   var cardsEl = document.getElementById('cards');
   var hintBar = document.getElementById('hintBar');
   document.getElementById('expPrev').addEventListener('click', function(){ cardsEl.scrollBy({left:-360, behavior:'smooth'}); });
@@ -477,16 +623,24 @@
     hintBar.style.transform = 'translateX(' + (pct * 185).toFixed(1) + '%)';
   }, {passive:true});
 
-  var isDown = false, startX = 0, scrollStart = 0;
+  var isDown = false, dragMoved = false, startX = 0, scrollStart = 0;
   cardsEl.addEventListener('pointerdown', function(e){
     if(e.pointerType !== 'mouse') return;
-    isDown = true; startX = e.pageX; scrollStart = cardsEl.scrollLeft;
+    isDown = true; dragMoved = false; startX = e.pageX; scrollStart = cardsEl.scrollLeft;
     cardsEl.classList.add('dragging');
   });
   addEventListener('pointerup', function(){ isDown = false; cardsEl.classList.remove('dragging'); });
   addEventListener('pointermove', function(e){
     if(!isDown) return;
-    cardsEl.scrollLeft = scrollStart - (e.pageX - startX) * 1.2;
+    var dx = e.pageX - startX;
+    if(Math.abs(dx) > 6) dragMoved = true;
+    cardsEl.scrollLeft = scrollStart - dx * 1.2;
+  });
+  cardsEl.querySelectorAll('.cc').forEach(function(card){
+    card.addEventListener('click', function(){
+      if(dragMoved) return;
+      openModal(experienceData[card.getAttribute('data-exp')]);
+    });
   });
 
   if(fine && !still){
@@ -530,6 +684,7 @@
     {g:'Projects', ic:'🛡️', label:'Incident Research Report', hint:'view', fn:function(){ openProject('incident'); }},
     {g:'Projects', ic:'🔓', label:'Broken Access Control Writeup', hint:'view', fn:function(){ openProject('bac'); }},
     {g:'Projects', ic:'🦈', label:'Wireshark Labs', hint:'view', fn:function(){ openProject('wireshark'); }},
+    {g:'Actions', ic:'📄', label:'View Resume Summary', hint:'open', fn:function(){ openModal(resumeData); }},
     {g:'Actions', ic:'⎘', label:'Copy email address', hint:'copy', fn:function(){ copyText('sharmarahul0725@gmail.com', 'Email copied to clipboard'); }},
     {g:'Actions', ic:'◐', label:'Toggle dark / light mode', hint:'theme', fn:toggleTheme},
     {g:'Actions', ic:'↗', label:'Open GitHub (@xzent07)', hint:'external', fn:function(){ window.open('https://github.com/xzent07','_blank','noopener'); }},
@@ -551,7 +706,14 @@
             + '<span class="hint-k">' + a.hint + '</span></button>';
     });
     cmdList.innerHTML = html;
-    cmdList.querySelectorAll('.cmd-item').forEach(function(btn){
+    var items = cmdList.querySelectorAll('.cmd-item');
+    items.forEach(function(btn){
+      btn.addEventListener('pointerenter', function(){
+        var idx = parseInt(btn.getAttribute('data-ci'), 10);
+        if(items[cmdSel]) items[cmdSel].classList.remove('sel');
+        cmdSel = idx;
+        btn.classList.add('sel');
+      });
       btn.addEventListener('click', function(){
         var idx = parseInt(btn.getAttribute('data-ci'), 10);
         closeCmd();
@@ -562,6 +724,7 @@
   function openCmd(){
     cmdBg.classList.add('open');
     cmdBg.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
     cmdInput.value = '';
     renderCmd('');
     setTimeout(function(){ cmdInput.focus(); }, 20);
@@ -569,6 +732,7 @@
   function closeCmd(){
     cmdBg.classList.remove('open');
     cmdBg.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
   }
   document.getElementById('openCmd').addEventListener('click', openCmd);
   document.getElementById('dockCmd').addEventListener('click', openCmd);
@@ -687,15 +851,15 @@
       var interactive = t.closest && t.closest('a,button,.nm .ch > span,.hl,.t-chip');
       var typing = t.closest && t.closest('input,textarea');
       if(typing){
-        b.classList.remove('h','labeled'); b.textContent = ''; a.classList.add('hide');
+        b.classList.remove('h','labeled'); b.textContent = ''; a.classList.add('hide'); b.classList.add('hide');
       } else if(label){
         a.classList.add('hide');
-        b.classList.remove('h');
+        b.classList.remove('h','hide');
         b.classList.add('labeled');
         b.textContent = label;
       } else {
         a.classList.remove('hide');
-        b.classList.remove('labeled');
+        b.classList.remove('labeled','hide');
         b.textContent = '';
         b.classList.toggle('h', !!interactive);
       }
